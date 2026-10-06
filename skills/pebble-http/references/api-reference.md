@@ -29,7 +29,7 @@ Build with `Request::createFromServer()` (reads superglobals) or `Request::creat
 Build with `Response::createFromServer()` (picks up protocol version, HTTPS, and CORS request headers) or `Response::create()`.
 
 **Config** (call before building the response body, all fluent):
-`setStreamFactory()`, `setBuffer(int)`, `setCookiePrefix()`, `setCookieDomain()`, `setCookiePath()`, `setCookieSecure()`, `setCookieHttponly()`, `setCookieSamesite()`, `setCorsOrigin()`, `setCorsMethods()`, `setCorsHeaders()`.
+`setStreamFactory()`, `setBuffer(int)`, `setCookiePrefix()` (stored but never applied — bug), `setCookieDomain()`, `setCookiePath()`, `setCookieSecure()`, `setCookieHttponly()`, `setCookieSamesite()`, `setCorsOrigin()`, `setCorsMethods()`, `setCorsHeaders()`.
 
 **Status / protocol:**
 `getProtocolVersion()` / `setProtocolVersion(string $version)` (accepts `"1.1"` or `"HTTP/1.1"`), `getStatusCode()` / `setStatusCode(int $code, ?string $reason = null)`.
@@ -44,7 +44,7 @@ Build with `Response::createFromServer()` (picks up protocol version, HTTPS, and
 `redirect(string $url = "/", bool $temporary = true)` (302 or 301; resets headers/body but keeps cookies), `cache(int $age = 86400)`, `noCache()`.
 
 **CORS:**
-`cors(?string $origin = null, ?string $methods = null, ?string $headers = null)` — writes the `Access-Control-Allow-*` headers using the config set via `setCorsOrigin()`/etc. or `createFromServer()`, unless overridden by the arguments.
+`cors(?string $origin = null, ?string $methods = null, ?string $headers = null)` — writes the `Access-Control-Allow-*` headers using the config set via `setCorsOrigin()`/etc. or `createFromServer()`, unless overridden by the arguments. Always adds `Access-Control-Allow-Credentials: true`; after `createFromServer()` the origin is the request's own `Origin`, unvalidated — pass a vetted origin.
 
 **Body:**
 `getBody(): StreamInterface`, `setBody($body = "")` (accepts `StreamInterface`, resource, scalar, `Stringable`, or `null`), `setBodyFile(string $filename, string $mode = 'r')` (streamed, not loaded in memory), `setText(string $data = '')`, `setJson(mixed $data = null, int $flags = 0)` (throws `\JsonException` on failure), `setJsonException(ResponseException $ex)`.
@@ -86,7 +86,7 @@ All extend `ResponseException` (itself extends `\Exception`, implements `JsonSer
 | `ForbiddenException` | 403 Forbidden | Authenticated but not allowed |
 | `EmptyException` | 404 Not Found | Resource doesn't exist |
 | `NotAcceptableException` | 406 Not Acceptable | Can't satisfy requested representation |
-| `ExpiredException` | 419 Page Expired (non-standard) | Expired token/session/CSRF |
+| `ExpiredException` | 419 (non-standard; emitted as `419 Unknown Status` — bug) | Expired token/session/CSRF |
 | `LockException` | 423 Locked | Resource locked (e.g. concurrent edit) |
 | `SystemException` | 500 Internal Server Error | Unexpected failure |
 | `ResponseException` | 418 by default, or via `createWithStatus()` | Anything not covered above |

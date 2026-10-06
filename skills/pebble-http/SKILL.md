@@ -1,11 +1,11 @@
 ---
 name: pebble-http
-description: How to correctly build HTTP request/response handling, JSON APIs, redirects, cookies, CORS, and sessions (flash/temp data) using the sopheos/pebble_http PHP library (namespace Pebble\Http — classes Request, Response, Session, and ResponseException subclasses like UserException, AccessException, EmptyException). Use this whenever the project's composer.json requires sopheos/pebble_http, code imports from Pebble\Http\*, or you're asked to add/change an HTTP endpoint, controller, API response, redirect, cookie, CORS handling, file download, or session flash/temp data in a PHP project that has this library available — even if the request is phrased generically like "add an endpoint" or "return JSON" or "set a cookie" without naming the library. Also check this before writing raw header()/setcookie()/$_SESSION/php://input code in such a project, since this library replaces those primitives and has non-obvious behavior (redirect() resets headers, JSON auto-parsing needs an exact Content-Type, Session::start() must run every request) that plain PHP code would miss.
+description: How to correctly build HTTP request/response handling, JSON APIs, redirects, cookies, CORS, and sessions (flash/temp data) using the sopheos/pebble_http PHP library (namespace Pebble\Http — classes Request, Response, Session, and ResponseException subclasses like UserException, AccessException, EmptyException). Use this whenever the project's composer.json requires sopheos/pebble_http, code imports from Pebble\Http\*, or you're asked to add/change an HTTP endpoint, controller, API response, redirect, cookie, CORS handling, file download, or session flash/temp data in a PHP project that has this library available — even if the request is phrased generically like "add an endpoint" or "return JSON" or "set a cookie" without naming the library. Also check this before writing raw header()/setcookie()/$_SESSION/php://input code in such a project, since this library replaces those primitives and has non-obvious and in places broken behavior (redirect() resets headers, JSON auto-parsing needs an exact Content-Type, Session::start() must run every request, cors() reflects any Origin with credentials, setCookiePrefix() is ignored, 419 has no reason phrase) that plain PHP code would miss.
 ---
 
 # pebble_http
 
-`sopheos/pebble_http` is a small, framework-agnostic HTTP layer for PHP 8.1+: a `Request` reader, a fluent `Response` builder (PSR-7 body via `nyholm/psr7` under the hood), a `Session` wrapper with flash/temp data, and a family of `ResponseException` subclasses that map 1:1 to HTTP status codes. It does **not** include routing, a DI container, or middleware — you wire it into whatever entrypoint/controller shape the project already uses.
+`sopheos/pebble_http` is a small, framework-agnostic HTTP layer for PHP 8.2+: a `Request` reader, a fluent `Response` builder (PSR-7 body via `nyholm/psr7` under the hood, but the response itself is not a `ResponseInterface`), a `Session` wrapper with flash/temp data, and a family of `ResponseException` subclasses that map 1:1 to HTTP status codes. It does **not** include routing, a DI container, or middleware — you wire it into whatever entrypoint/controller shape the project already uses.
 
 Namespace: `Pebble\Http\*`. Source lives in `vendor/sopheos/pebble_http/src/`; read it directly when you need an exact method signature — this skill focuses on *how the pieces fit together* and the behavior that isn't obvious from the method names.
 
@@ -82,7 +82,17 @@ if ($request->method() === 'OPTIONS') {
 }
 
 // on the real response too, if the API is meant to be cross-origin:
-$response->cors()->setJson($data)->emit();
+$response->cors($origin)->setJson($data)->emit();
+```
+
+**Never call `cors()` without an origin on a `createFromServer()` response.** It echoes whatever `Origin` the browser sent, together with `Access-Control-Allow-Credentials: true`, so any website could read the user's authenticated responses. Check the origin against an allow-list first:
+
+```php
+$origin = $request->server('HTTP_ORIGIN');
+if (!in_array($origin, ['https://app.example.com'], true)) {
+    $origin = 'null';
+}
+$response->cors($origin)->addHeader('Vary', 'Origin');
 ```
 
 ### Session flash message
@@ -123,6 +133,9 @@ $response
 - **`emitHeaders()` silently no-ops if `headers_sent()` is already true.** No exception, no warning — if anything printed before `emit()` runs, your status code and headers are just dropped.
 - **Automatic JSON body parsing needs an exact `Content-Type: application/json`.** `application/json; charset=utf-8` fails the check and falls back to query-string parsing, silently producing a wrong `bodyParams()`. Check `references/gotchas.md` if incoming JSON isn't showing up as expected.
 - **`Session::start()` must run on every request**, not just once at bootstrap — it's what promotes/expires flash and temp session data each time it's called.
-- **Use `Response::HTTP_*` constants** for status codes; `setStatusCode()` auto-fills the correct reason phrase from them, and falls back to `"Unknown Status"` for codes it doesn't recognize.
+- **Use `Response::HTTP_*` constants** for status codes; `setStatusCode()` auto-fills the correct reason phrase from them, and falls back to `"Unknown Status"` for codes it doesn't recognize — including `419` (`ExpiredException`), a known bug.
+- **`cors()` is permissive by default (bug).** It reflects the request's `Origin` and always sends `Allow-Credentials: true`; with no origin it sends `*` plus credentials, which browsers reject. Always pass a vetted origin.
+- **`setCookiePrefix()` is ignored (bug).** Prefix cookie names yourself.
+- **`Response` is not a PSR-7 `ResponseInterface`**, so it cannot be handed to PSR-15 middleware or a PSR-7 emitter.
 
 Read `references/gotchas.md` for the rest (proxy/HTTPS detection, IP address caveats, cookie `SameSite` validation, `setContentType()` key lookup, etc.) before assuming default PHP behavior applies.

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <phpunit bootstrap="tests/bootstrap.php">
+    <php>
+        <ini name="session.use_cookies" value="0"/>
+        <ini name="session.cache_limiter" value=""/>
+    </php>
     <testsuites>
         <testsuite name="Pebble/Http">
             <directory suffix="Test.php">tests</directory>

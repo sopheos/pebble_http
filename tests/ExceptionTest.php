@@ -2,8 +2,10 @@
 
 use Pebble\Http\Exceptions\AccessException;
 use Pebble\Http\Exceptions\EmptyException;
+use Pebble\Http\Exceptions\ExpiredException;
 use Pebble\Http\Exceptions\ForbiddenException;
 use Pebble\Http\Exceptions\LockException;
+use Pebble\Http\Exceptions\NotAcceptableException;
 use Pebble\Http\Exceptions\ResponseException;
 use Pebble\Http\Exceptions\SystemException;
 use Pebble\Http\Exceptions\UserException;
@@ -110,5 +112,29 @@ class ExceptionTest extends TestCase
         self::assertIsObject($ex);
         self::assertInstanceOf(UserException::class, $ex);
         self::assertSame(400, $ex->getCode());
+    }
+
+    public function testNotAcceptable()
+    {
+        self::assertSame(406, NotAcceptableException::create()->getCode());
+    }
+
+    public function testExpiredUsesNonStandard419()
+    {
+        self::assertSame(419, ExpiredException::create()->getCode());
+    }
+
+    // -------------------------------------------------------------------------
+    // Serialization
+    // -------------------------------------------------------------------------
+
+    public function testEmptyErrorsAndExtraSerializeToNull()
+    {
+        $ex = ResponseException::createWithStatus(409, 'conflict');
+
+        self::assertSame(
+            ['status' => 409, 'error' => 'conflict', 'errors' => null, 'extra' => null],
+            $ex->jsonSerialize()
+        );
     }
 }
