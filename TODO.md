@@ -28,9 +28,9 @@ Problèmes restant à traiter, détectés lors de l'audit du 2026-10-06. Le code
 ## Dette / qualité
 
 - [ ] `src/Request.php:284, 306` : `server('HTTPS', '')` et `server('REMOTE_ADDR', '')` passent une valeur par défaut que `server(string $name)` ignore. Sans effet observable aujourd'hui (`null` et `''` donnent le même résultat dans `isSecure()` et `ip()`), mais trompeur. Soit ajouter un paramètre `$default` à `server()`, soit retirer le second argument.
-- [ ] `src/Session.php:279` : `destroy()` ne remet pas `$started` à `false`, donc un `start()` ultérieur sur la même instance ne fait rien (non vérifié par un test).
+- [ ] `src/Session.php:293` : `destroy()` ne remet pas `$started` à `false`, donc un `start()` ultérieur sur la même instance ne fait rien (non vérifié par un test).
 - [ ] `src/Session.php` : `all()`, `setTemp()`, `unmarkFlash()`, `markTemp()`, `unmarkTemp()`, `addCache()`, `delCache()` n'ont pas de type de retour.
-- [ ] `src/Session.php:120` : `get()` et `has()` utilisent `isset()`, donc une valeur `null` stockée est vue comme absente, et `start()` purge son marquage flash/temp.
+- [ ] `src/Session.php:134` : `get()` et `has()` utilisent `isset()`, donc une valeur `null` stockée est vue comme absente, et `start()` purge son marquage flash/temp.
 - [ ] `src/Response.php:15` : la propriété `$settings` n'est jamais utilisée.
 - [ ] `src/Response.php:80` : `findProtocolVersion()` reprend `SERVER_PROTOCOL` sans validation. Une valeur inattendue (`INCLUDED` en sous-requête, par exemple) part telle quelle dans la ligne de statut (non vérifié).
 - [ ] `src/Stream.php` est marqué `@deprecated` : prévoir sa suppression dans une version majeure.

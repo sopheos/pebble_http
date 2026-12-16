@@ -11,6 +11,7 @@ class Session
 {
     protected $started = false;
     protected $cache   = '__cache__';
+    protected array $options = [];
 
     // -------------------------------------------------------------------------
 
@@ -25,6 +26,19 @@ class Session
     }
 
     // -------------------------------------------------------------------------
+
+    /**
+     * Set the options passed to session_start()
+     * Must be called before start()
+     *
+     * @param array $options
+     * @return static
+     */
+    public function setOptions(array $options): static
+    {
+        $this->options = $options;
+        return $this;
+    }
 
     /**
      * Start session
@@ -44,7 +58,7 @@ class Session
         if ($id) {
             session_id($id);
         }
-        session_start();
+        session_start($this->options);
 
         // Nothing to do
         if (empty($_SESSION[$this->cache])) {

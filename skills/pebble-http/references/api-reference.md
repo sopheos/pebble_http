@@ -63,6 +63,7 @@ Full IANA status code list: `Response::HTTP_*` constants, reason phrases in `Htt
 
 | Intent | Method |
 |---|---|
+| Options passed to `session_start()` (e.g. `["cookie_secure" => true]`), call before `start()` | `setOptions(array $options): static` |
 | Start/resume session, expire flash & temp data | `start(?string $id = null): static` |
 | Current session ID (null if not started) | `id(): ?string` |
 | All session data | `all(): array` |

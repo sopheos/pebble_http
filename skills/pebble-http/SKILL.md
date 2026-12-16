@@ -102,6 +102,7 @@ use Pebble\Http\Session;
 
 $session = new Session(); // optionally pass a SessionHandlerInterface for custom storage
 $session->start();        // call this on EVERY request — see gotchas
+                          // session_start() options: $session->setOptions(['cookie_secure' => true])->start()
 
 $session->setFlash('success', 'Saved!'); // readable on this request AND the next one, then auto-deleted
 

@@ -73,6 +73,22 @@ class SessionTest extends TestCase
         self::assertSame($this->id, $this->request()->id());
     }
 
+    public function testSetOptionsArePassedToSessionStart()
+    {
+        // read_and_close is not an ini setting, so it works after PHPUnit's output
+        $session = (new Session())->setOptions(['read_and_close' => true])->start($this->id);
+
+        self::assertSame($this->id, $session->id());
+        self::assertSame(PHP_SESSION_NONE, session_status());
+    }
+
+    public function testSetOptionsAfterStartIsIgnored()
+    {
+        $this->request()->setOptions(['read_and_close' => true])->start();
+
+        self::assertSame(PHP_SESSION_ACTIVE, session_status());
+    }
+
     public function testFlashSurvivesExactlyOneMoreRequest()
     {
         $this->request()->setFlash('msg', 'Saved');

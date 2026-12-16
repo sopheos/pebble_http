@@ -30,6 +30,7 @@ Things the method names don't tell you, grouped by class. Every item below is pi
 ## Session
 
 - **`start()` must run on every request, not just once.** It's the only place expiry bookkeeping happens: it walks the internal cache of flash/temp keys and expires/promotes them. Skipping it on some requests (e.g. a code path that returns early) means flash data can linger longer than "one more request," and temp data won't get cleaned up until a request that does call `start()`.
+- **`setOptions()` must be called before `start()`.** The options are only read when `start()` calls `session_start()`; calling it afterwards is silently ignored. Each call replaces the previous options, it doesn't merge them.
 - **`markTemp()`/`setTemp()` treat a duration of 2592000 seconds (30 days) or more as an absolute Unix timestamp.** `setTemp('x', $v, 2592000)` stores the timestamp `2592000` (1970), so the value is expired on the next request. Pass a timestamp explicitly for long lifetimes.
 - **Flash/temp tracking only fires if the key already exists in `$_SESSION` at the moment you mark it.** `setFlash()`/`setTemp()` call `set()` first internally so this is handled for you — but if you call `markFlash()`/`markTemp()` directly on a key that isn't set yet, nothing is tracked (silently a no-op).
 - **`id()` returns `null` until `start()` has been called**, even if a session is technically active at the PHP level — don't call it before `start()`.

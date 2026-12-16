@@ -125,6 +125,7 @@ Pour la maintenance de la lib elle-même, voir [`CLAUDE.md`](CLAUDE.md). Les bug
 `Pebble\Http\Session` Couche d'abstraction pour manipuler les sessions.
 
 * `__construct(?\SessionHandlerInterface $handler = null)` Gestionnaire de session optionnel (memcache, base de données…).
+* `setOptions(array $options) : static` Options transmises à `session_start()` (ex. `["cookie_secure" => true]`). Remplace les options précédentes. À appeler **avant** `start()`, sans effet ensuite.
 * `start(?string $id = null) : static` Démarre la session et fait expirer les données flash et temporaires. À appeler à **chaque** requête.
 * `id() : ?string` Identifiant de session, `null` avant `start()`.
 * `close() : static` Écrit et ferme la session.
